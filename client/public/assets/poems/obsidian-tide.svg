@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 711">
+  <defs>
+    <linearGradient id="seaSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#060810"/>
+      <stop offset="55%" stop-color="#141b30"/>
+      <stop offset="100%" stop-color="#05060b"/>
+    </linearGradient>
+    <radialGradient id="seaMoon" cx="38%" cy="35%" r="40%">
+      <stop offset="0%" stop-color="#9cb4d8" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#05060b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="711" fill="url(#seaSky)"/>
+  <rect width="400" height="711" fill="url(#seaMoon)"/>
+  <path d="M 156 220 A 26 26 0 1 0 156 272 A 20 22 0 1 1 156 220 Z" fill="#d8e3f5" opacity="0.72"/>
+  <rect y="430" width="400" height="281" fill="#070a14"/>
+  <g stroke="#8ba6cf" stroke-opacity="0.22" stroke-width="1.5">
+    <line x1="110" y1="450" x2="210" y2="450"/>
+    <line x1="125" y1="472" x2="195" y2="472"/>
+    <line x1="95" y1="496" x2="225" y2="496"/>
+    <line x1="135" y1="524" x2="190" y2="524"/>
+  </g>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 711">
+  <defs>
+    <linearGradient id="emberSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b080d"/>
+      <stop offset="50%" stop-color="#1c1218"/>
+      <stop offset="100%" stop-color="#08060a"/>
+    </linearGradient>
+    <radialGradient id="lantern" cx="50%" cy="44%" r="36%">
+      <stop offset="0%" stop-color="#e8be78" stop-opacity="0.72"/>
+      <stop offset="35%" stop-color="#a86434" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#08060a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow3"><feGaussianBlur stdDeviation="12"/></filter>
+  </defs>
+  <rect width="400" height="711" fill="url(#emberSky)"/>
+  <rect width="400" height="711" fill="url(#lantern)"/>
+  <circle cx="200" cy="305" r="24" fill="#f3d293" opacity="0.85" filter="url(#glow3)"/>
+  <circle cx="200" cy="305" r="9" fill="#fff2d2"/>
+  <path d="M200 0 L200 282" stroke="#181216" stroke-width="2.5"/>
+  <rect x="187" y="282" width="26" height="44" rx="4" fill="none" stroke="#3c2a22" stroke-width="2"/>
+  <path d="M0 540 L150 495 L260 520 L400 485 L400 711 L0 711 Z" fill="#080609"/>
+</svg>

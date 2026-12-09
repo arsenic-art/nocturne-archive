@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 711">
+  <defs>
+    <linearGradient id="mistPine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b101b"/>
+      <stop offset="48%" stop-color="#1e293d"/>
+      <stop offset="100%" stop-color="#06080f"/>
+    </linearGradient>
+    <filter id="fog"><feGaussianBlur stdDeviation="20"/></filter>
+  </defs>
+  <rect width="400" height="711" fill="url(#mistPine)"/>
+  <ellipse cx="200" cy="360" rx="220" ry="70" fill="#88a0c2" opacity="0.22" filter="url(#fog)"/>
+  <path d="M40 560 L75 340 L110 560 Z" fill="#090d16"/>
+  <path d="M110 580 L160 280 L210 580 Z" fill="#070a12"/>
+  <path d="M220 570 L275 310 L330 570 Z" fill="#090d16"/>
+  <path d="M300 590 L355 370 L410 590 Z" fill="#06080f"/>
+  <rect y="520" width="400" height="191" fill="#05070c"/>
+</svg>

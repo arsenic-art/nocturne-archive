@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 711">
+  <defs>
+    <linearGradient id="crimsonNight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#09070d"/>
+      <stop offset="50%" stop-color="#22131d"/>
+      <stop offset="100%" stop-color="#07060a"/>
+    </linearGradient>
+    <radialGradient id="roseGlow" cx="60%" cy="38%" r="42%">
+      <stop offset="0%" stop-color="#b87d62" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#07060a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="711" fill="url(#crimsonNight)"/>
+  <rect width="400" height="711" fill="url(#roseGlow)"/>
+  <g stroke="#120b10" fill="none" stroke-linecap="round">
+    <path d="M360 0 Q270 180 290 360 Q310 520 220 711" stroke-width="5"/>
+    <path d="M292 220 Q230 250 175 230" stroke-width="2.5"/>
+    <path d="M286 330 Q210 355 155 390" stroke-width="2.5"/>
+  </g>
+</svg>

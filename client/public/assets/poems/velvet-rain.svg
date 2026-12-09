@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 711">
+  <defs>
+    <linearGradient id="rainBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a0e17"/>
+      <stop offset="50%" stop-color="#1a2232"/>
+      <stop offset="100%" stop-color="#07090e"/>
+    </linearGradient>
+    <radialGradient id="windowGlow" cx="50%" cy="34%" r="38%">
+      <stop offset="0%" stop-color="#d4b47e" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#0a0e17" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="711" fill="url(#rainBg)"/>
+  <rect width="400" height="711" fill="url(#windowGlow)"/>
+  <g stroke="#b7c6db" stroke-opacity="0.22" stroke-width="1">
+    <line x1="40" y1="40" x2="28" y2="120"/>
+    <line x1="120" y1="80" x2="105" y2="190"/>
+    <line x1="210" y1="25" x2="198" y2="135"/>
+    <line x1="315" y1="70" x2="302" y2="170"/>
+    <line x1="360" y1="150" x2="346" y2="260"/>
+    <line x1="75" y1="220" x2="62" y2="330"/>
+    <line x1="270" y1="240" x2="255" y2="360"/>
+  </g>
+  <rect x="132" y="130" width="136" height="230" rx="68" fill="none" stroke="#c8a46b" stroke-opacity="0.25" stroke-width="1.5"/>
+  <line x1="200" y1="130" x2="200" y2="360" stroke="#c8a46b" stroke-opacity="0.18"/>
+  <line x1="132" y1="245" x2="268" y2="245" stroke="#c8a46b" stroke-opacity="0.18"/>
+</svg>
