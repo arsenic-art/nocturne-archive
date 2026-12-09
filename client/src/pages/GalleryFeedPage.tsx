@@ -9,6 +9,7 @@ import { PoemFlipCard } from '@/components/poem/PoemFlipCard';
 import { PoemActionRail } from '@/components/poem/PoemActionRail';
 import { CommentsDrawer } from '@/components/poem/CommentsDrawer';
 import { IndexOverlay } from '@/components/poem/IndexOverlay';
+import { ReaderModal } from '@/components/poem/ReaderModal';
 import { VerticalChapterRail } from '@/components/poem/VerticalChapterRail';
 import { LeftFolioHud } from '@/components/poem/LeftFolioHud';
 import { ShelfSection } from '@/components/shelf/ShelfSection';
@@ -34,6 +35,7 @@ export const GalleryFeedPage: React.FC = () => {
   const [activePoemIndex, setActivePoemIndex] = useState<number>(-1);
   const [flippedSlug, setFlippedSlug] = useState<string | null>(null);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [readerOpen, setReaderOpen] = useState(false);
   const [indexOpen, setIndexOpen] = useState(false);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [spotlightEnabled, setSpotlightEnabled] = useState(false);
@@ -51,21 +53,30 @@ export const GalleryFeedPage: React.FC = () => {
   const initialDeepLinkHandledRef = useRef(false);
   const lockObserverUntilRef = useRef(0);
 
-  const { stageWidth, stageHeight, isDesktop, isCompactPhone } =
+  const { stageWidth, stageHeight, isDesktop, isCompactPhone, isShortViewport } =
     usePoemStageSize(commentsOpen);
 
-  // Auto-unlock soothing ambient music on first interaction unless user explicitly muted
+  // Auto-unlock soothing ambient music on first gesture (unless clicking the Music toggle directly)
   useEffect(() => {
-    const onFirstGesture = () => {
-      const playing = nocturnalAudio.unlockOnFirstGesture();
+    const onFirstGesture = async (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-audio-toggle="true"]')) {
+        return;
+      }
+      const playing = await nocturnalAudio.unlockOnFirstGesture();
       setAudioEnabled(playing);
-      window.removeEventListener('pointerdown', onFirstGesture);
-      window.removeEventListener('keydown', onFirstGesture);
+      if (playing) {
+        window.removeEventListener('click', onFirstGesture);
+        window.removeEventListener('touchend', onFirstGesture);
+        window.removeEventListener('keydown', onFirstGesture);
+      }
     };
-    window.addEventListener('pointerdown', onFirstGesture, { passive: true });
+    window.addEventListener('click', onFirstGesture, { passive: true });
+    window.addEventListener('touchend', onFirstGesture, { passive: true });
     window.addEventListener('keydown', onFirstGesture, { passive: true });
     return () => {
-      window.removeEventListener('pointerdown', onFirstGesture);
+      window.removeEventListener('click', onFirstGesture);
+      window.removeEventListener('touchend', onFirstGesture);
       window.removeEventListener('keydown', onFirstGesture);
     };
   }, []);
@@ -133,6 +144,7 @@ export const GalleryFeedPage: React.FC = () => {
           setAvoidCenterColumn(false);
           setFlippedSlug(null);
           setCommentsOpen(false);
+          setReaderOpen(false);
           if (window.location.pathname !== '/') {
             window.history.replaceState(null, '', '/');
           }
@@ -145,6 +157,7 @@ export const GalleryFeedPage: React.FC = () => {
           setAvoidCenterColumn(false);
           setFlippedSlug(null);
           setCommentsOpen(false);
+          setReaderOpen(false);
           if (window.location.pathname !== '/') {
             window.history.replaceState(null, '', '/');
           }
@@ -242,6 +255,16 @@ export const GalleryFeedPage: React.FC = () => {
         return;
       }
 
+      if (e.key === 'r' || e.key === 'R') {
+        if (activePoem && !commentsOpen) {
+          e.preventDefault();
+          setReaderOpen((prev) => !prev);
+        }
+        return;
+      }
+
+      if (readerOpen) return;
+
       if (e.key === 'ArrowDown' || e.key === 'j' || e.key === 'J') {
         e.preventDefault();
         const cur =
@@ -266,7 +289,7 @@ export const GalleryFeedPage: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activePoemIndex, activeSection, indexOpen, poems.length, scrollToPoemIndex]);
+  }, [activePoem, activePoemIndex, activeSection, commentsOpen, indexOpen, poems.length, readerOpen, scrollToPoemIndex]);
 
   const handleToggleFlip = useCallback((slug: string) => {
     nocturnalAudio.playChime('flip');
@@ -385,7 +408,10 @@ export const GalleryFeedPage: React.FC = () => {
         totalPoems={poems.length}
         audioEnabled={audioEnabled}
         spotlightEnabled={spotlightEnabled}
-        onToggleAudio={() => setAudioEnabled(nocturnalAudio.toggle())}
+        onToggleAudio={async () => {
+          const next = await nocturnalAudio.toggle();
+          setAudioEnabled(next);
+        }}
         onToggleSpotlight={() => setSpotlightEnabled((s) => !s)}
         onJumpHero={() => scrollToPoemIndex(-1)}
         onJumpShelf={scrollToShelf}
@@ -464,7 +490,7 @@ export const GalleryFeedPage: React.FC = () => {
                 data-poem-slug={poem.slug}
                 data-poem-index={idx}
                 aria-label={poem.title}
-                className="relative flex h-[100dvh] w-full shrink-0 snap-start snap-always items-center justify-center overflow-hidden pt-20 pb-4"
+                className="relative flex h-[100dvh] w-full shrink-0 snap-start snap-always items-center justify-center overflow-hidden p-0"
               >
                 <div
                   className="relative flex items-center justify-center transition-transform duration-300 ease-out"
@@ -493,10 +519,12 @@ export const GalleryFeedPage: React.FC = () => {
                     {!isDesktop && (
                       <PoemActionRail
                         variant="mobile"
+                        compact={isShortViewport}
                         liked={Boolean(poem.viewerHasLiked)}
                         likesCount={poem.likesCount}
                         commentsCount={poem.commentsCount}
                         flipped={isFlipped}
+                        readerOpen={readerOpen && isActive}
                         hasPrev={idx > 0}
                         hasNext={idx < poems.length - 1}
                         poemSlug={poem.slug}
@@ -510,6 +538,7 @@ export const GalleryFeedPage: React.FC = () => {
                         }}
                         onOpenComments={() => setCommentsOpen(true)}
                         onToggleFlip={() => handleToggleFlip(poem.slug)}
+                        onOpenReader={() => setReaderOpen(true)}
                         onPrevPoem={() => scrollToPoemIndex(idx - 1)}
                         onNextPoem={() => scrollToPoemIndex(idx + 1)}
                       />
@@ -525,6 +554,7 @@ export const GalleryFeedPage: React.FC = () => {
                         likesCount={poem.likesCount}
                         commentsCount={poem.commentsCount}
                         flipped={isFlipped}
+                        readerOpen={readerOpen && isActive}
                         hasPrev={idx > 0}
                         hasNext={idx < poems.length - 1}
                         poemSlug={poem.slug}
@@ -538,6 +568,7 @@ export const GalleryFeedPage: React.FC = () => {
                         }}
                         onOpenComments={() => setCommentsOpen((prev) => !prev)}
                         onToggleFlip={() => handleToggleFlip(poem.slug)}
+                        onOpenReader={() => setReaderOpen((prev) => !prev)}
                         onPrevPoem={() => scrollToPoemIndex(idx - 1)}
                         onNextPoem={() => scrollToPoemIndex(idx + 1)}
                       />
@@ -581,6 +612,12 @@ export const GalleryFeedPage: React.FC = () => {
           }
         }}
         onClose={() => setIndexOpen(false)}
+      />
+
+      <ReaderModal
+        open={readerOpen && Boolean(activePoem)}
+        poem={activePoem}
+        onClose={() => setReaderOpen(false)}
       />
     </div>
   );

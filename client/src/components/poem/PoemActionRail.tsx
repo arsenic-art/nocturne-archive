@@ -14,10 +14,12 @@ import { CyberHudFrame } from '@/components/ui/CyberFrame';
 
 interface PoemActionRailProps {
   variant: 'desktop' | 'mobile';
+  compact?: boolean;
   liked: boolean;
   likesCount: number;
   commentsCount: number;
   flipped: boolean;
+  readerOpen: boolean;
   hasPrev: boolean;
   hasNext: boolean;
   poemSlug: string;
@@ -25,16 +27,25 @@ interface PoemActionRailProps {
   onToggleLike: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onOpenComments: () => void;
   onToggleFlip: () => void;
+  onOpenReader: () => void;
   onPrevPoem: () => void;
   onNextPoem: () => void;
 }
 
+const AaIcon: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <span className={`font-serif-poem text-[17px] leading-none font-semibold tracking-tight ${className}`}>
+    Aa
+  </span>
+);
+
 export const PoemActionRail: React.FC<PoemActionRailProps> = ({
   variant,
+  compact = false,
   liked,
   likesCount,
   commentsCount,
   flipped,
+  readerOpen,
   hasPrev,
   hasNext,
   poemSlug,
@@ -42,6 +53,7 @@ export const PoemActionRail: React.FC<PoemActionRailProps> = ({
   onToggleLike,
   onOpenComments,
   onToggleFlip,
+  onOpenReader,
   onPrevPoem,
   onNextPoem,
 }) => {
@@ -69,9 +81,13 @@ export const PoemActionRail: React.FC<PoemActionRailProps> = ({
   };
 
   if (variant === 'mobile') {
+    const iconBox = compact ? 'h-8 w-8' : 'h-10 w-10';
+    const gapCls = compact ? 'gap-1.5 bottom-5 right-2' : 'gap-2.5 bottom-9 right-2.5';
+
     return (
       <div
-        className="pointer-events-auto absolute right-2.5 bottom-11 z-30 flex flex-col items-center gap-3.5"
+        data-action-rail="true"
+        className={`pointer-events-auto absolute z-30 flex flex-col items-center ${gapCls}`}
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -79,20 +95,18 @@ export const PoemActionRail: React.FC<PoemActionRailProps> = ({
           onClick={onToggleLike}
           aria-pressed={liked}
           aria-label={liked ? `Unlike (${likesCount})` : `Like (${likesCount})`}
-          className="flex flex-col items-center gap-1"
+          className="flex flex-col items-center gap-0.5"
         >
           <CyberHudFrame shape="oct" active={liked}>
             <span
-              className={`flex h-10 w-10 items-center justify-center rounded-full backdrop-blur-md transition ${
-                liked
-                  ? 'bg-[#c8a46b]/28 text-[#f7e8ca]'
-                  : 'bg-black/60 text-[#f4efe6]'
+              className={`flex ${iconBox} items-center justify-center rounded-full backdrop-blur-md transition ${
+                liked ? 'bg-[#c8a46b]/28 text-[#f7e8ca]' : 'bg-black/62 text-[#f4efe6]'
               }`}
             >
-              <Heart className={`h-5 w-5 ${liked ? 'fill-[#c8a46b] text-[#c8a46b]' : ''}`} />
+              <Heart className={`h-4 w-4 ${liked ? 'fill-[#c8a46b] text-[#c8a46b]' : ''}`} />
             </span>
           </CyberHudFrame>
-          <span className="font-mono text-[11px] font-medium text-[#f4efe6] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] tabular-nums">
+          <span className="font-mono text-[10px] font-medium text-[#f4efe6] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] tabular-nums">
             {likesCount}
           </span>
         </button>
@@ -101,15 +115,36 @@ export const PoemActionRail: React.FC<PoemActionRailProps> = ({
           type="button"
           onClick={onOpenComments}
           aria-label={`Open comments (${commentsCount})`}
-          className="flex flex-col items-center gap-1"
+          className="flex flex-col items-center gap-0.5"
         >
           <CyberHudFrame shape="oct">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-[#f4efe6] backdrop-blur-md">
-              <MessageSquare className="h-5 w-5" />
+            <span className={`flex ${iconBox} items-center justify-center rounded-full bg-black/62 text-[#f4efe6] backdrop-blur-md`}>
+              <MessageSquare className="h-4 w-4" />
             </span>
           </CyberHudFrame>
-          <span className="font-mono text-[11px] font-medium text-[#f4efe6] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] tabular-nums">
+          <span className="font-mono text-[10px] font-medium text-[#f4efe6] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] tabular-nums">
             {commentsCount}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenReader}
+          aria-pressed={readerOpen}
+          aria-label="Open Reader Mode"
+          className="flex flex-col items-center gap-0.5"
+        >
+          <CyberHudFrame shape="oct" active={readerOpen}>
+            <span
+              className={`flex ${iconBox} items-center justify-center rounded-full backdrop-blur-md transition ${
+                readerOpen ? 'bg-[#c8a46b]/28 text-[#f7e8ca]' : 'bg-black/62 text-[#f4efe6]'
+              }`}
+            >
+              <AaIcon />
+            </span>
+          </CyberHudFrame>
+          <span className="font-mono text-[10px] tracking-wider text-[#f0eae0] uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
+            Read
           </span>
         </button>
 
@@ -118,18 +153,18 @@ export const PoemActionRail: React.FC<PoemActionRailProps> = ({
           onClick={onToggleFlip}
           aria-pressed={flipped}
           aria-label={flipped ? 'Show poem' : 'Show poem details'}
-          className="flex flex-col items-center gap-1"
+          className="flex flex-col items-center gap-0.5"
         >
           <CyberHudFrame shape="oct" active={flipped}>
             <span
-              className={`flex h-10 w-10 items-center justify-center rounded-full backdrop-blur-md transition ${
-                flipped ? 'bg-[#c8a46b]/28 text-[#f7e8ca]' : 'bg-black/60 text-[#f4efe6]'
+              className={`flex ${iconBox} items-center justify-center rounded-full backdrop-blur-md transition ${
+                flipped ? 'bg-[#c8a46b]/28 text-[#f7e8ca]' : 'bg-black/62 text-[#f4efe6]'
               }`}
             >
-              <Info className="h-5 w-5" />
+              <Info className="h-4 w-4" />
             </span>
           </CyberHudFrame>
-          <span className="font-mono text-[11px] tracking-wider text-[#f0eae0] uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
+          <span className="font-mono text-[10px] tracking-wider text-[#f0eae0] uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
             {flipped ? 'Verse' : 'Info'}
           </span>
         </button>
@@ -138,18 +173,18 @@ export const PoemActionRail: React.FC<PoemActionRailProps> = ({
           type="button"
           onClick={handleCopyOrShare}
           aria-label="Share poem link"
-          className="flex flex-col items-center gap-1"
+          className="flex flex-col items-center gap-0.5"
         >
           <CyberHudFrame shape="oct" active={copied}>
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-[#f4efe6] backdrop-blur-md">
+            <span className={`flex ${iconBox} items-center justify-center rounded-full bg-black/62 text-[#f4efe6] backdrop-blur-md`}>
               {copied ? (
-                <Check className="h-5 w-5 text-emerald-300" />
+                <Check className="h-4 w-4 text-emerald-300" />
               ) : (
-                <Share2 className="h-5 w-5" />
+                <Share2 className="h-4 w-4" />
               )}
             </span>
           </CyberHudFrame>
-          <span className="font-mono text-[11px] tracking-wider text-[#f0eae0] uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
+          <span className="font-mono text-[10px] tracking-wider text-[#f0eae0] uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
             {copied ? 'Copied' : 'Share'}
           </span>
         </button>
@@ -159,7 +194,10 @@ export const PoemActionRail: React.FC<PoemActionRailProps> = ({
 
   /* Desktop vertical cyberpunk-framed action rail */
   return (
-    <div className="relative flex flex-col items-center gap-4">
+    <div
+      data-action-rail="true"
+      className="relative z-30 flex flex-col items-center gap-3.5"
+    >
       <span
         data-raven-perch="action-rail"
         data-raven-perch-id="action-rail-top"
@@ -187,7 +225,7 @@ export const PoemActionRail: React.FC<PoemActionRailProps> = ({
           onClick={onToggleLike}
           aria-pressed={liked}
           aria-label={liked ? `Unlike poem (${likesCount})` : `Like poem (${likesCount})`}
-          className="group flex cursor-pointer flex-col items-center gap-1.5"
+          className="group flex cursor-pointer flex-col items-center gap-1"
         >
           <CyberHudFrame shape="oct" active={liked}>
             <span
@@ -211,7 +249,7 @@ export const PoemActionRail: React.FC<PoemActionRailProps> = ({
           type="button"
           onClick={onOpenComments}
           aria-label={`Open comments (${commentsCount})`}
-          className="group flex cursor-pointer flex-col items-center gap-1.5"
+          className="group flex cursor-pointer flex-col items-center gap-1"
         >
           <CyberHudFrame shape="oct">
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#0c0f18]/88 text-[#ebe4d8] backdrop-blur-md transition group-hover:bg-[#c8a46b]/14">
@@ -227,10 +265,36 @@ export const PoemActionRail: React.FC<PoemActionRailProps> = ({
       <MagneticButton>
         <button
           type="button"
+          onClick={onOpenReader}
+          aria-pressed={readerOpen}
+          aria-label="Open Reader Mode (Shortcut R)"
+          title="Reader Mode (R)"
+          className="group flex cursor-pointer flex-col items-center gap-1"
+        >
+          <CyberHudFrame shape="oct" active={readerOpen}>
+            <span
+              className={`flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-md transition ${
+                readerOpen
+                  ? 'bg-[#c8a46b]/24 text-[#f7e8ca]'
+                  : 'bg-[#0c0f18]/88 text-[#ebe4d8] group-hover:bg-[#c8a46b]/14'
+              }`}
+            >
+              <AaIcon />
+            </span>
+          </CyberHudFrame>
+          <span className="font-mono text-[11px] tracking-wider text-[#cfc8bc] uppercase">
+            Read
+          </span>
+        </button>
+      </MagneticButton>
+
+      <MagneticButton>
+        <button
+          type="button"
           onClick={onToggleFlip}
           aria-pressed={flipped}
           aria-label={flipped ? 'Flip back to verse' : 'Flip card for poem details'}
-          className="group flex cursor-pointer flex-col items-center gap-1.5"
+          className="group flex cursor-pointer flex-col items-center gap-1"
         >
           <CyberHudFrame shape="oct" active={flipped}>
             <span
@@ -254,7 +318,7 @@ export const PoemActionRail: React.FC<PoemActionRailProps> = ({
           type="button"
           onClick={handleCopyOrShare}
           aria-label="Copy direct link to poem"
-          className="group flex cursor-pointer flex-col items-center gap-1.5"
+          className="group flex cursor-pointer flex-col items-center gap-1"
         >
           <CyberHudFrame shape="oct" active={copied}>
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#0c0f18]/88 text-[#ebe4d8] backdrop-blur-md transition group-hover:bg-[#c8a46b]/14">

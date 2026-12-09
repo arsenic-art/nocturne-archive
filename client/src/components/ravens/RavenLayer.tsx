@@ -61,12 +61,28 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
-function getActivePoemExclusionRect(): DOMRect | null {
-  const node = document.querySelector<HTMLElement>('[data-poem-active-stage="true"]');
-  if (!node) return null;
-  const r = node.getBoundingClientRect();
-  if (r.width <= 0 || r.height <= 0) return null;
-  return r;
+function getActiveExclusionRects(): {
+  poem: DOMRect | null;
+  rail: DOMRect | null;
+} {
+  const poemNode = document.querySelector<HTMLElement>('[data-poem-active-stage="true"]');
+  const railNode = document.querySelector<HTMLElement>('[data-action-rail="true"]');
+  const poem = poemNode?.getBoundingClientRect() ?? null;
+  const rail = railNode?.getBoundingClientRect() ?? null;
+  return {
+    poem: poem && poem.width > 0 ? poem : null,
+    rail: rail && rail.width > 0 ? rail : null,
+  };
+}
+
+function isNearRect(cx: number, cy: number, rect: DOMRect | null, pad: number): boolean {
+  if (!rect) return false;
+  return (
+    cx > rect.left - pad &&
+    cx < rect.right + pad &&
+    cy > rect.top - pad &&
+    cy < rect.bottom + pad
+  );
 }
 
 function findPerchCandidates(
@@ -277,7 +293,7 @@ export const RavenLayer: React.FC = () => {
           { depth: 'mid', startPerched: true },
         ];
 
-    const exclusion = getActivePoemExclusionRect();
+    const { poem: exclusion } = getActiveExclusionRects();
 
     const initial: RavenEntity[] = specs.map((spec, idx) => {
       const sizePx = makeSize(spec.depth, compact);
@@ -351,7 +367,9 @@ export const RavenLayer: React.FC = () => {
       const curVw = window.innerWidth;
       const curVh = window.innerHeight;
       const ptr = pointerRef.current;
-      const exclusionRect = avoidRef.current ? getActivePoemExclusionRect() : null;
+      const { poem: exclusionRect, rail: railRect } = avoidRef.current
+        ? getActiveExclusionRects()
+        : { poem: null, rail: null };
 
       const occupiedPerches = new Set(
         ravensRef.current.map((r) => r.perchId).filter(Boolean),
@@ -492,22 +510,28 @@ export const RavenLayer: React.FC = () => {
           }
         }
 
-        // Strict exclusion around poem text body (top + 28px down to bottom)
-        // Allows landing ravens to approach the top rim from above cleanly without blocking text
-        if (exclusionRect && r.state !== 'landing') {
-          const padX = 68;
-          const exLeft = exclusionRect.left - padX;
-          const exRight = exclusionRect.right + padX;
-          const exTop = exclusionRect.top + 12;
-          const exBottom = exclusionRect.bottom + 24;
+        // Strict exclusion around both poem card and action rail buttons
+        if (r.state !== 'landing') {
+          const hitPoem = isNearRect(cx, cy, exclusionRect, 58);
+          const hitRail = isNearRect(cx, cy, railRect, 48);
 
-          if (cx > exLeft && cx < exRight && cy > exTop && cy < exBottom) {
-            const midX = (exLeft + exRight) * 0.5;
+          if (hitPoem || hitRail) {
+            const targetRect = hitRail ? railRect! : exclusionRect!;
+            const midX = (targetRect.left + targetRect.right) * 0.5;
             const pushDir = cx < midX ? -1 : 1;
-            desiredVx = pushDir * r.maxSpeed * 1.55;
-            desiredVy = -r.maxSpeed * 0.35;
+            desiredVx = pushDir * r.maxSpeed * 1.6;
+            desiredVy = -r.maxSpeed * 0.4;
           }
         }
+
+        // Smooth fade if a raven passes near poem text or action rail buttons
+        const baseOpacity =
+          r.depth === 'far' ? 0.56 : r.depth === 'mid' ? 0.88 : 0.94;
+        const hiddenByAvoidance =
+          r.state !== 'landing' &&
+          (isNearRect(cx, cy, exclusionRect, 34) || isNearRect(cx, cy, railRect, 28));
+        const targetOpacity = hiddenByAvoidance ? 0.1 : baseOpacity;
+        const nextOpacity = r.opacity + (targetOpacity - r.opacity) * Math.min(1, dt * 8);
 
         const steerRate = r.state === 'takeoff' ? 4.8 : 2.8;
         const nextVx = r.vx + (desiredVx - r.vx) * Math.min(1, dt * steerRate);
@@ -548,6 +572,7 @@ export const RavenLayer: React.FC = () => {
 
         return {
           ...r,
+          opacity: nextOpacity,
           state: nextState,
           phaseTimer: nextPhaseTimer,
           x: r.x + nextVx * dt,
@@ -748,11 +773,11 @@ export const RavenLayer: React.FC = () => {
         ))}
       </div>
 
-      {/* Mid & near flying ravens sit cleanly above the poem frame (z-[34] > main z-10)
-          so the frame never slices/obstructs them, while steering around poem text */}
+      {/* Mid & near flying ravens stay behind the poem card and action rail (z-[8] < main z-10)
+          and smoothly fade/steer away so they never pass over poem text or buttons */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[34] overflow-hidden"
+        className="pointer-events-none fixed inset-0 z-[8] overflow-hidden"
       >
         {activeRavens.map((r) => (
           <div

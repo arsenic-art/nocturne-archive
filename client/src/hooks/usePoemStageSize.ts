@@ -5,6 +5,7 @@ export interface StageSize {
   stageHeight: number;
   isDesktop: boolean;
   isCompactPhone: boolean;
+  isShortViewport: boolean;
 }
 
 const ASPECT = 400 / 711;
@@ -16,21 +17,23 @@ function computeStageSize(commentsOpen: boolean): StageSize {
       stageHeight: 711,
       isDesktop: true,
       isCompactPhone: false,
+      isShortViewport: false,
     };
   }
 
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const isDesktop = vw >= 1024;
-  const isCompactPhone = vw < 640;
+  const isCompactPhone = vw < 520;
+  const isShortViewport = vh < 560;
 
   if (isDesktop) {
-    // Leave 56px header + ~56px headroom above frame so ravens can perch cleanly on top
-    const headerAndPerchRoom = 136;
-    const maxH = Math.max(400, vh - headerAndPerchRoom);
-    const railReserve = 144;
+    // Card uses ~100dvh minus small margin; header is translucent & overlays stage
+    const verticalMargin = 20;
+    const maxH = Math.max(360, vh - verticalMargin);
+    const railReserve = 128;
     const drawerReserve = commentsOpen ? Math.min(430, vw * 0.36) : 0;
-    const maxW = Math.max(280, vw - railReserve - drawerReserve - 48);
+    const maxW = Math.max(240, vw - railReserve - drawerReserve - 36);
 
     let stageHeight = Math.floor(maxH);
     let stageWidth = Math.round(stageHeight * ASPECT);
@@ -40,15 +43,21 @@ function computeStageSize(commentsOpen: boolean): StageSize {
       stageHeight = Math.round(stageWidth / ASPECT);
     }
 
-    return { stageWidth, stageHeight, isDesktop: true, isCompactPhone: false };
+    return {
+      stageWidth,
+      stageHeight,
+      isDesktop: true,
+      isCompactPhone: false,
+      isShortViewport,
+    };
   }
 
-  // Mobile & Tablet (< 1024px)
-  const horizontalPad = isCompactPhone ? 12 : 48;
-  const verticalReserve = isCompactPhone ? 104 : 132;
+  // Mobile (<520px edge-to-edge with thin frame) & Tablet/200%-zoomed desktop (<1024px)
+  const horizontalPad = isCompactPhone ? 4 : 32;
+  const verticalMargin = isCompactPhone ? 14 : 20;
 
-  const maxW = Math.max(260, vw - horizontalPad);
-  const maxH = Math.max(400, vh - verticalReserve);
+  const maxW = Math.max(220, vw - horizontalPad);
+  const maxH = Math.max(340, vh - verticalMargin);
 
   let stageWidth = Math.floor(maxW);
   let stageHeight = Math.round(stageWidth / ASPECT);
@@ -58,7 +67,13 @@ function computeStageSize(commentsOpen: boolean): StageSize {
     stageWidth = Math.round(stageHeight * ASPECT);
   }
 
-  return { stageWidth, stageHeight, isDesktop: false, isCompactPhone };
+  return {
+    stageWidth,
+    stageHeight,
+    isDesktop: false,
+    isCompactPhone,
+    isShortViewport,
+  };
 }
 
 export function usePoemStageSize(commentsOpen: boolean): StageSize {
