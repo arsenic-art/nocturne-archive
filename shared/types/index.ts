@@ -10,8 +10,33 @@ export type SlideTone = 'dark' | 'light';
 export type StoryType = 'about-poem' | 'about-image';
 
 export interface PoemStory {
-  text: string;
-  type: StoryType;
+  /** Legacy single-note fields kept for backward compatibility */
+  text?: string;
+  type?: StoryType;
+  /** Independent optional notes — write about the poem, the image, or both */
+  aboutPoem?: string;
+  aboutImage?: string;
+}
+
+export function resolveStoryNotes(story?: PoemStory | null): {
+  aboutPoem: string;
+  aboutImage: string;
+  hasAny: boolean;
+} {
+  if (!story) return { aboutPoem: '', aboutImage: '', hasAny: false };
+  const aboutPoem =
+    story.aboutPoem?.trim() ||
+    (story.type !== 'about-image' ? story.text?.trim() : '') ||
+    '';
+  const aboutImage =
+    story.aboutImage?.trim() ||
+    (story.type === 'about-image' ? story.text?.trim() : '') ||
+    '';
+  return {
+    aboutPoem,
+    aboutImage,
+    hasAny: Boolean(aboutPoem || aboutImage),
+  };
 }
 
 export interface Slide {
@@ -37,6 +62,7 @@ export interface Poem {
   commentsCount: number;
   viewerHasLiked?: boolean;
   published: boolean;
+  order?: number;
   createdAt: string;
 }
 
@@ -57,6 +83,7 @@ export interface PoemSummary {
   commentsCount: number;
   viewerHasLiked?: boolean;
   published: boolean;
+  order?: number;
   createdAt: string;
 }
 
@@ -89,4 +116,32 @@ export interface UsernameCheckResult {
   available: boolean;
   reason?: 'invalid_format' | 'reserved' | 'taken';
   message?: string;
+}
+
+export type ShelfKind = 'book' | 'game';
+
+export type ShelfMotif =
+  | 'labyrinth'
+  | 'blade'
+  | 'hollow'
+  | 'neon'
+  | 'cathedral'
+  | 'mirror';
+
+export interface ShelfItem {
+  id: string;
+  kind: ShelfKind;
+  title: string;
+  creator: string;
+  year: string;
+  genreTag: string;
+  statusLabel: string;
+  rating: number; // 1..5
+  accentHex: string;
+  quote: string;
+  reflection: string;
+  motif: ShelfMotif;
+  order: number;
+  published: boolean;
+  createdAt?: string;
 }

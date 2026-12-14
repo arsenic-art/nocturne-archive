@@ -4,8 +4,11 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "npm --prefix client run dev",
-    "build": "npm --prefix client run build",
+    "dev:server": "npm --prefix server run dev",
+    "build": "npm --prefix client run build && npm --prefix server run build",
     "preview": "npm --prefix client run preview",
-    "typecheck": "npm --prefix client run typecheck"
+    "typecheck": "npm --prefix client run typecheck && npm --prefix server run typecheck",
+    "test:server": "npm --prefix server run test",
+    "seed:server": "npm --prefix server run seed"
   }
 }
