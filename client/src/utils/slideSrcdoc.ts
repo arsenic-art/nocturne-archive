@@ -202,25 +202,31 @@ export function buildSlideMarkup(params: {
  * with dynamic --text-boost and Cormorant Garamond italic 500/600 loaded.
  */
 export function buildSlideSrcdoc(slide: Slide, origin?: string): string {
+  const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
   const resolvedOrigin =
     origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
 
-  const htmlWithOrigin = resolvedOrigin
-    ? slide.html.replace(
-        /(src\s*=\s*["'])(\/[^"']+)(["'])/gi,
-        `$1${resolvedOrigin}$2$3`,
-      )
-    : slide.html;
+  const htmlWithOrigin = slide.html.replace(
+    /(src\s*=\s*["'])(\/[^"']+)(["'])/gi,
+    (_m, pre, relPath: string, post) => {
+      const base = relPath.startsWith('/uploads/') && apiBase ? apiBase : resolvedOrigin;
+      return base ? `${pre}${base}${relPath}${post}` : `${pre}${relPath}${post}`;
+    },
+  );
 
+  // Use server-supplied --text-boost CSS as-is if already injected; otherwise compute dynamically
+  const hasServerBoost = slide.css.includes('--text-boost:');
   const { boost, lineHeight } = computeSlideTypography(slide.html);
+  const boostRule = hasServerBoost
+    ? ''
+    : `\n  .slide { --text-boost: ${boost}; --poem-line-height: ${lineHeight}; }`;
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&family=Cinzel:wght@300;400&display=swap" rel="stylesheet" />
-  <style>${slide.css}
-  .slide { --text-boost: ${boost}; --poem-line-height: ${lineHeight}; }</style>
+  <style>${slide.css}${boostRule}</style>
 </head>
 <body>
   ${htmlWithOrigin}
