@@ -305,7 +305,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             <div className="flex items-center gap-2.5 rounded border border-[#c8a46b]/28 bg-[#0a0d16]/85 px-4 py-2 font-mono text-[11px] tracking-[0.14em] text-[#dcd5c9] backdrop-blur-md">
               <span className="text-cyan-200">ARCHIVE</span>
               <span className="text-[#c8a46b]">//</span>
-              <span className="font-medium text-[#f5efe4]">{poemCount} FRAMED WORKS</span>
+              <span className="font-medium text-[#f5efe4]">
+                {poemCount} {poemCount === 1 ? 'FRAMED WORK' : 'FRAMED WORKS'}
+              </span>
             </div>
           </div>
 

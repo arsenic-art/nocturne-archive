@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowUp, BookOpen, Gamepad2, RotateCw, Sparkles } from 'lucide-react';
-import { SHELF_ITEMS, ShelfItem, ShelfKind } from '@/data/shelfItems';
+import { AlertTriangle, ArrowUp, BookOpen, Gamepad2, RefreshCw, RotateCw, Sparkles } from 'lucide-react';
+import type { ShelfItem, ShelfKind } from '@shared/types';
+import { shelfApi } from '@/services/shelfApi';
 import { CyberHudFrame } from '@/components/ui/CyberFrame';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
@@ -123,7 +125,9 @@ const ShelfCard: React.FC<{ item: ShelfItem; index: number }> = ({
               ) : (
                 <Gamepad2 className="h-3 w-3" />
               )}
-              {isBook ? `Tome // 0${index + 1}` : `Cartridge // 0${index + 1}`}
+              {isBook
+                ? `Tome // ${String(index + 1).padStart(2, '0')}`
+                : `Cartridge // ${String(index + 1).padStart(2, '0')}`}
             </span>
 
             <span className="font-mono text-[10px] tracking-wider text-[#cfc8bc]">
@@ -204,11 +208,31 @@ const ShelfCard: React.FC<{ item: ShelfItem; index: number }> = ({
 
 export const ShelfSection: React.FC<ShelfSectionProps> = ({ onBackToTop }) => {
   const [filter, setFilter] = useState<'all' | ShelfKind>('all');
+  const [allItems, setAllItems] = useState<ShelfItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadShelf = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await shelfApi.listShelfItems();
+      setAllItems(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load shelf items.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadShelf();
+  }, [loadShelf]);
 
   const items =
     filter === 'all'
-      ? SHELF_ITEMS
-      : SHELF_ITEMS.filter((i) => i.kind === filter);
+      ? allItems
+      : allItems.filter((i) => i.kind === filter);
 
   return (
     <section
@@ -272,14 +296,53 @@ export const ShelfSection: React.FC<ShelfSectionProps> = ({ onBackToTop }) => {
         </div>
 
         {/* Scrollable inner card grid inside the snap section */}
-        <motion.div
-          layout
-          className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto pr-1 pb-4 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {items.map((item, idx) => (
-            <ShelfCard key={item.id} item={item} index={idx} />
-          ))}
-        </motion.div>
+        {loading ? (
+          <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }, (_, i) => (
+              <div
+                key={i}
+                className="h-[250px] animate-pulse rounded-xl border border-white/10 bg-[#0c0f18]"
+              />
+            ))}
+          </div>
+        ) : error ? (
+          <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-rose-400/30 bg-[#0b0d15]/85 p-8 text-center">
+            <AlertTriangle className="h-7 w-7 text-rose-300" />
+            <p className="mt-2 font-serif-poem text-2xl text-[#f6f1e8]">
+              Could not load shelf
+            </p>
+            <p className="mt-1 text-xs text-[#cfc8bc]">{error}</p>
+            <button
+              type="button"
+              onClick={() => void loadShelf()}
+              className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#c8a46b]/55 bg-[#c8a46b]/18 px-4 py-1.5 font-mono text-xs text-[#f7ebd2] uppercase hover:bg-[#c8a46b]/28"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry
+            </button>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-[#c8a46b]/20 bg-[#0b0d15]/75 p-8 text-center">
+            <p className="font-serif-poem text-2xl text-[#e8e1d5] italic">
+              No {filter === 'all' ? 'books or games' : filter === 'book' ? 'books' : 'games'} catalogued yet.
+            </p>
+            <Link
+              to="/admin"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#c8a46b]/50 bg-[#c8a46b]/16 px-4 py-1.5 font-mono text-xs text-[#f7ebd2] uppercase hover:bg-[#c8a46b]/28"
+            >
+              Add in Admin
+            </Link>
+          </div>
+        ) : (
+          <motion.div
+            layout
+            className="grid min-h-0 flex-1 grid-cols-1 content-start items-start gap-4 overflow-y-auto pr-1 pb-4 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {items.map((item, idx) => (
+              <ShelfCard key={item.id} item={item} index={idx} />
+            ))}
+          </motion.div>
+        )}
       </div>
     </section>
   );

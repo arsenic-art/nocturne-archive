@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import type { Poem, PoemComment, PoemSummary, VisitorIdentity } from '@shared/types';
+import { Link, useParams } from 'react-router-dom';
+import { AlertTriangle, Feather, RefreshCw } from 'lucide-react';
+import {
+  resolveStoryNotes,
+  type Poem,
+  type PoemComment,
+  type PoemSummary,
+  type VisitorIdentity,
+} from '@shared/types';
 import { poemApi } from '@/services/poemApi';
 import { AtmosphericBackdrop } from '@/components/layout/AtmosphericBackdrop';
 import { Navbar } from '@/components/layout/Navbar';
@@ -31,6 +38,8 @@ export const GalleryFeedPage: React.FC = () => {
 
   const [poems, setPoems] = useState<Poem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionToast, setActionToast] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<'hero' | 'poem' | 'shelf'>('hero');
   const [activePoemIndex, setActivePoemIndex] = useState<number>(-1);
   const [flippedSlug, setFlippedSlug] = useState<string | null>(null);
@@ -81,20 +90,28 @@ export const GalleryFeedPage: React.FC = () => {
     };
   }, []);
 
-  useEffect(() => {
-    let mounted = true;
-    Promise.all([poemApi.listFullPoems(), poemApi.getVisitorIdentity()]).then(
-      ([loadedPoems, visitorId]) => {
-        if (!mounted) return;
-        setPoems(loadedPoems);
-        setIdentity(visitorId);
-        setLoading(false);
-      },
-    );
-    return () => {
-      mounted = false;
-    };
+  const fetchInitialData = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const [loadedPoems, visitorId] = await Promise.all([
+        poemApi.listFullPoems(),
+        poemApi.getVisitorIdentity().catch(() => ({ username: null, avatarId: 0 })),
+      ]);
+      setPoems(loadedPoems);
+      setIdentity(visitorId);
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : 'Unable to load the poetry archive.',
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void fetchInitialData();
+  }, [fetchInitialData]);
 
   useEffect(() => {
     if (loading || initialDeepLinkHandledRef.current || poems.length === 0) return;
@@ -336,7 +353,7 @@ export const GalleryFeedPage: React.FC = () => {
               : p,
           ),
         );
-      } catch {
+      } catch (err) {
         setPoems((curr) =>
           curr.map((p) =>
             p.id === poem.id
@@ -344,6 +361,10 @@ export const GalleryFeedPage: React.FC = () => {
               : p,
           ),
         );
+        setActionToast(
+          err instanceof Error ? err.message : 'Could not update reaction.',
+        );
+        window.setTimeout(() => setActionToast(null), 3200);
       }
     },
     [triggerLikeFlourish],
@@ -376,7 +397,7 @@ export const GalleryFeedPage: React.FC = () => {
         coverThumbUrl: p.slides[0]?.thumbUrl ?? '',
         coverTone: p.slides[0]?.tone ?? 'dark',
         slideCount: p.slides.length,
-        hasStory: Boolean(p.story?.text),
+        hasStory: resolveStoryNotes(p.story).hasAny,
         likesCount: p.likesCount,
         commentsCount: p.commentsCount,
         viewerHasLiked: p.viewerHasLiked,
@@ -469,11 +490,47 @@ export const GalleryFeedPage: React.FC = () => {
         </div>
 
         {loading ? (
-          <section className="flex h-[100dvh] w-full shrink-0 snap-start items-center justify-center pt-16">
+          <section className="flex h-[100dvh] w-full shrink-0 snap-start items-center justify-center p-0">
             <div
               className="animate-skeleton-shimmer rounded-md border border-[#c8a46b]/20 bg-gradient-to-r from-[#0e111b] via-[#1a2033] to-[#0e111b] bg-[length:200%_100%]"
               style={{ width: `${stageWidth}px`, height: `${stageHeight}px` }}
             />
+          </section>
+        ) : loadError ? (
+          <section className="flex h-[100dvh] w-full shrink-0 snap-start items-center justify-center px-6">
+            <div className="max-w-md rounded-2xl border border-rose-400/30 bg-[#0b0d15]/90 p-7 text-center shadow-2xl backdrop-blur-xl">
+              <AlertTriangle className="mx-auto h-8 w-8 text-rose-300" />
+              <h2 className="mt-3 font-serif-poem text-3xl text-[#f6f1e8]">
+                Archive Unreachable
+              </h2>
+              <p className="mt-2 text-sm text-[#cfc8bc]">{loadError}</p>
+              <button
+                type="button"
+                onClick={() => void fetchInitialData()}
+                className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#c8a46b]/60 bg-[#c8a46b]/18 px-5 py-2 font-display-cinzel text-xs tracking-[0.18em] text-[#f7ebd2] uppercase transition hover:bg-[#c8a46b]/30"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry Connection
+              </button>
+            </div>
+          </section>
+        ) : poems.length === 0 ? (
+          <section className="flex h-[100dvh] w-full shrink-0 snap-start items-center justify-center px-6">
+            <div className="max-w-md rounded-2xl border border-[#c8a46b]/25 bg-[#0b0d15]/85 p-8 text-center backdrop-blur-xl">
+              <Feather className="mx-auto h-8 w-8 text-[#c8a46b]/80" />
+              <h2 className="mt-3 font-serif-poem text-3xl text-[#f6f1e8]">
+                The Folio Is Still Quiet
+              </h2>
+              <p className="mt-2 text-sm text-[#cfc8bc]">
+                No poems have been published yet. Upload your first poem from the admin sanctuary.
+              </p>
+              <Link
+                to="/admin"
+                className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#c8a46b]/55 bg-[#c8a46b]/18 px-5 py-2 font-display-cinzel text-xs tracking-[0.18em] text-[#f7ebd2] uppercase transition hover:bg-[#c8a46b]/30"
+              >
+                Open Admin
+              </Link>
+            </div>
           </section>
         ) : (
           poems.map((poem, idx) => {
@@ -619,6 +676,15 @@ export const GalleryFeedPage: React.FC = () => {
         poem={activePoem}
         onClose={() => setReaderOpen(false)}
       />
+
+      {actionToast && (
+        <div
+          role="status"
+          className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full border border-rose-400/40 bg-[#0d1018]/95 px-4 py-2 font-mono text-xs text-rose-200 shadow-xl backdrop-blur-md"
+        >
+          {actionToast}
+        </div>
+      )}
     </div>
   );
 };

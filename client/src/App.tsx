@@ -1,10 +1,13 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { RavenProvider } from '@/components/ravens/RavenContext';
 import { RavenLayer } from '@/components/ravens/RavenLayer';
 
 const GalleryFeedPage = lazy(() =>
   import('@/pages/GalleryFeedPage').then((m) => ({ default: m.GalleryFeedPage })),
+);
+const AdminPage = lazy(() =>
+  import('@/pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 );
 
 const RouteFallback: React.FC = () => (
@@ -13,20 +16,30 @@ const RouteFallback: React.FC = () => (
   </div>
 );
 
+const AppRoutes: React.FC = () => {
+  const location = useLocation();
+  const isAdmin = location.pathname.startsWith('/admin');
+
+  return (
+    <div className="relative min-h-[100dvh] w-full bg-[#07070b] text-[#eae5dc]">
+      {!isAdmin && <RavenLayer />}
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/" element={<GalleryFeedPage />} />
+          <Route path="/poem/:slug" element={<GalleryFeedPage />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="*" element={<GalleryFeedPage />} />
+        </Routes>
+      </Suspense>
+    </div>
+  );
+};
+
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
       <RavenProvider>
-        <div className="relative h-[100dvh] w-full overflow-hidden bg-[#07070b] text-[#eae5dc]">
-          <RavenLayer />
-          <Suspense fallback={<RouteFallback />}>
-            <Routes>
-              <Route path="/" element={<GalleryFeedPage />} />
-              <Route path="/poem/:slug" element={<GalleryFeedPage />} />
-              <Route path="*" element={<GalleryFeedPage />} />
-            </Routes>
-          </Suspense>
-        </div>
+        <AppRoutes />
       </RavenProvider>
     </BrowserRouter>
   );

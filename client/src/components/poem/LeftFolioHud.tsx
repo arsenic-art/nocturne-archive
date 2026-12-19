@@ -1,6 +1,6 @@
 import React from 'react';
 import { BookOpen, Feather, Gamepad2, Layers, MessageSquare, Sparkles } from 'lucide-react';
-import type { Poem, PoemComment } from '@shared/types';
+import { resolveStoryNotes, type Poem, type PoemComment } from '@shared/types';
 import { FRAME_LABELS } from '@/components/frames/FrameOverlay';
 import { CyberHudFrame } from '@/components/ui/CyberFrame';
 
@@ -34,6 +34,13 @@ export const LeftFolioHud: React.FC<LeftFolioHudProps> = ({
 }) => {
   const firstTone = poem.slides[0]?.tone ?? 'dark';
   const progressPct = Math.round(((poemIndex + 1) / Math.max(1, totalPoems)) * 100);
+  const storyNotes = resolveStoryNotes(poem.story);
+  const storySubtitle =
+    storyNotes.aboutPoem && storyNotes.aboutImage
+      ? 'About the poem & image'
+      : storyNotes.aboutImage
+        ? 'About the image'
+        : 'About the poem';
 
   return (
     <aside
@@ -88,7 +95,7 @@ export const LeftFolioHud: React.FC<LeftFolioHudProps> = ({
       </div>
 
       {/* Story / Codex Lore trigger */}
-      {poem.story?.text && (
+      {storyNotes.hasAny && (
         <CyberHudFrame active={flipped} className="pointer-events-auto w-full">
           <button
             type="button"
@@ -102,7 +109,7 @@ export const LeftFolioHud: React.FC<LeftFolioHudProps> = ({
                   {flipped ? 'Return to Verse' : 'Open Lore / Story'}
                 </span>
                 <span className="block font-mono text-[10px] text-[#c7c0b4]">
-                  {poem.story.type === 'about-image' ? 'About the image' : 'About the poem'}
+                  {storySubtitle}
                 </span>
               </span>
             </span>

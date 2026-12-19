@@ -10,7 +10,7 @@ import {
   MessageSquare,
   RotateCw,
 } from 'lucide-react';
-import type { Poem } from '@shared/types';
+import { resolveStoryNotes, type Poem } from '@shared/types';
 import { FRAME_LABELS, FrameOverlay } from '@/components/frames/FrameOverlay';
 import { ScaledSlideIframe } from '@/components/poem/ScaledSlideIframe';
 import { ImageWithSkeleton } from '@/components/ui/ImageWithSkeleton';
@@ -163,8 +163,7 @@ export const PoemFlipCard: React.FC<PoemFlipCardProps> = ({
     year: 'numeric',
   });
 
-  const storyLabel =
-    poem.story?.type === 'about-image' ? 'About the image' : 'About the poem';
+  const storyNotes = resolveStoryNotes(poem.story);
 
   if (!activeSlide) return null;
 
@@ -334,22 +333,36 @@ export const PoemFlipCard: React.FC<PoemFlipCardProps> = ({
           <div className="mt-3 h-px w-8 bg-[#c8a46b]/65" />
         </div>
 
-        <div className="my-auto max-h-[55%] overflow-y-auto py-4 pr-1">
-          {poem.story?.text ? (
-            <div>
-              <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#c8a46b]/35 bg-[#c8a46b]/12 px-3 py-1">
-                {poem.story.type === 'about-image' ? (
-                  <ImageIcon className="h-3.5 w-3.5 text-[#c8a46b]" />
-                ) : (
-                  <BookOpen className="h-3.5 w-3.5 text-[#c8a46b]" />
-                )}
-                <span className="font-display-cinzel text-[10px] tracking-[0.18em] text-[#f0dec0] uppercase">
-                  {storyLabel}
-                </span>
-              </div>
-              <p className="font-serif-poem text-xl leading-relaxed text-[#ece5d8] italic sm:text-[22px]">
-                {poem.story.text}
-              </p>
+        <div className="my-auto max-h-[58%] overflow-y-auto py-4 pr-1">
+          {storyNotes.hasAny ? (
+            <div className="space-y-5">
+              {storyNotes.aboutPoem && (
+                <div>
+                  <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#c8a46b]/35 bg-[#c8a46b]/12 px-3 py-1">
+                    <BookOpen className="h-3.5 w-3.5 text-[#c8a46b]" />
+                    <span className="font-display-cinzel text-[10px] tracking-[0.18em] text-[#f0dec0] uppercase">
+                      About the poem
+                    </span>
+                  </div>
+                  <p className="font-serif-poem text-lg leading-relaxed whitespace-pre-line text-[#ece5d8] italic sm:text-xl">
+                    {storyNotes.aboutPoem}
+                  </p>
+                </div>
+              )}
+
+              {storyNotes.aboutImage && (
+                <div>
+                  <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-cyan-300/35 bg-cyan-400/10 px-3 py-1">
+                    <ImageIcon className="h-3.5 w-3.5 text-cyan-200" />
+                    <span className="font-display-cinzel text-[10px] tracking-[0.18em] text-cyan-100 uppercase">
+                      About the image
+                    </span>
+                  </div>
+                  <p className="font-serif-poem text-lg leading-relaxed whitespace-pre-line text-[#e1e8f2] italic sm:text-xl">
+                    {storyNotes.aboutImage}
+                  </p>
+                </div>
+              )}
             </div>
           ) : (
             <p className="font-serif-poem text-lg text-[#c7c0b4] italic">

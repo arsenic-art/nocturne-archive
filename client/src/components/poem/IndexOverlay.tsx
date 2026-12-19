@@ -48,10 +48,11 @@ export const IndexOverlay: React.FC<IndexOverlayProps> = ({
             transition={{ duration: reducedMotion ? 0 : 0.24 }}
             className="mx-auto flex h-full w-full max-w-6xl flex-col px-4 py-5 sm:px-6 lg:px-8"
           >
-            <div className="mb-5 flex items-center justify-between border-b border-[#c8a46b]/22 pb-4">
+            <div className="mb-5 flex shrink-0 items-center justify-between border-b border-[#c8a46b]/22 pb-4">
               <div>
                 <p className="font-mono text-[11px] tracking-[0.2em] text-cyan-200 uppercase">
-                  Archive Index // {String(poems.length).padStart(2, '0')} Plates
+                  Archive Index // {String(poems.length).padStart(2, '0')}{' '}
+                  {poems.length === 1 ? 'Plate' : 'Plates'}
                 </p>
                 <h2 className="mt-1 font-serif-poem text-3xl text-[#f5efe6]">
                   Jump to a Poem
@@ -76,7 +77,7 @@ export const IndexOverlay: React.FC<IndexOverlayProps> = ({
                 </p>
               </div>
             ) : (
-              <div className="grid flex-1 grid-cols-2 gap-4 overflow-y-auto pr-1 pb-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              <div className="grid min-h-0 flex-1 grid-cols-2 content-start items-start gap-4 overflow-y-auto pr-1 pb-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                 {poems.map((poem, idx) => {
                   const isActive = poem.slug === activeSlug;
                   return (
@@ -87,10 +88,10 @@ export const IndexOverlay: React.FC<IndexOverlayProps> = ({
                         onSelectPoem(poem.slug);
                         onClose();
                       }}
-                      className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-lg border text-left transition ${
+                      className={`group relative block w-full self-start cursor-pointer overflow-hidden rounded-lg border text-left transition ${
                         isActive
                           ? 'border-[#c8a46b] ring-2 ring-[#c8a46b]/55'
-                          : 'border-[#c8a46b]/25 bg-[#0b0d15] hover:border-[#c8a46b]/70'
+                          : 'border-[#c8a46b]/25 bg-[#0b0d15] hover:-translate-y-0.5 hover:border-[#c8a46b]/70'
                       }`}
                     >
                       <div
