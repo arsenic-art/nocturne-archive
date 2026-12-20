@@ -18,6 +18,7 @@ import {
 } from '../middleware/adminAuth';
 import { adminLoginLimiter } from '../middleware/rateLimit';
 import { ingestPoemHtml, sanitizeEditedSlide, slugifyTitle } from '../services/ingestHtml';
+import { uploadComposedSlideImage } from '../services/composeImage';
 import { storageProvider } from '../services/storage';
 
 function paramStr(val: string | string[] | undefined): string {
@@ -147,6 +148,50 @@ adminRouter.patch('/poems/reorder', async (req, res: Response, next) => {
   }
 });
 
+const uploadImage = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10 MB max background image upload
+    files: 1,
+  },
+});
+
+/**
+ * POST /api/admin/slides/upload-image
+ * Uploads a raw background image, optimizes WebP + thumbnail via Sharp/StorageProvider,
+ * and auto-detects the best-fitting mood preset from the lower half of the photo.
+ */
+adminRouter.post(
+  '/slides/upload-image',
+  uploadImage.single('image'),
+  async (req, res: Response, next) => {
+    try {
+      if (!req.file) {
+        res.status(400).json({ error: 'Choose an image file to upload.' });
+        return;
+      }
+
+      const result = await uploadComposedSlideImage(
+        req.file.buffer,
+        req.file.mimetype,
+        req.file.originalname,
+      );
+      res.status(201).json(result);
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        (err.message.includes('Only PNG') ||
+          err.message.includes('valid image') ||
+          err.message.includes('Input buffer'))
+      ) {
+        res.status(400).json({ error: err.message });
+        return;
+      }
+      next(err);
+    }
+  },
+);
+
 /**
  * POST /api/admin/poems/ingest-preview
  * Accepts either multipart HTML upload (`file`) or JSON `{ html }`
@@ -240,9 +285,11 @@ function assertNoInlineBase64(slides: z.infer<typeof slideInputSchema>[]): void 
     if (
       s.imageUrl.startsWith('data:') ||
       s.thumbUrl.startsWith('data:') ||
+      s.imageUrl.startsWith('blob:') ||
+      s.thumbUrl.startsWith('blob:') ||
       /data:image\//i.test(s.html)
     ) {
-      throw new Error('Inline base64 image data is not permitted in saved poems.');
+      throw new Error('Inline base64 or temporary blob image data is not permitted in saved poems.');
     }
     if (/<script/i.test(s.html)) {
       throw new Error('Script tags are not permitted in saved slide markup.');

@@ -8,7 +8,17 @@ import type {
   ShelfMotif,
   Slide,
 } from '@shared/types';
+import type { SlideMoodPreset } from '@shared/utils/composeSlide';
 import { apiFetch, resolveAssetUrl, setAdminBearerToken } from './http';
+
+export interface UploadedSlideImageResponse {
+  imageUrl: string;
+  thumbUrl: string;
+  suggestedMood: SlideMoodPreset;
+  suggestedTone: 'dark' | 'light';
+  avgLuminance: number;
+  reason: string;
+}
 
 export interface IngestPreviewResponse {
   suggestedTitle: string;
@@ -95,6 +105,23 @@ export const adminApi = {
       body: JSON.stringify({ orderedIds }),
     });
     return poems.map((p) => ({ ...p, slides: hydrateSlides(p.slides) }));
+  },
+
+  async uploadSlideImage(file: File): Promise<UploadedSlideImageResponse> {
+    const formData = new FormData();
+    formData.append('image', file);
+    const res = await apiFetch<UploadedSlideImageResponse>(
+      '/api/admin/slides/upload-image',
+      {
+        method: 'POST',
+        body: formData,
+      },
+    );
+    return {
+      ...res,
+      imageUrl: resolveAssetUrl(res.imageUrl),
+      thumbUrl: resolveAssetUrl(res.thumbUrl),
+    };
   },
 
   async ingestPreviewFile(file: File): Promise<IngestPreviewResponse> {

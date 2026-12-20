@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
+import sharp from 'sharp';
 import { ENV } from '../config/env';
 import { ingestPoemHtml, sanitizeEditedSlide } from '../services/ingestHtml';
+import { detectMoodFromImageBuffer } from '../services/composeImage';
+import { buildComposedSlide, MOOD_PRESET_LIST } from '@shared/utils/composeSlide';
 import { LocalDiskStorageProvider } from '../services/storage';
 import { sanitizeAndFilterComment } from '../utils/moderation';
 import {
@@ -194,4 +197,52 @@ test('re-sanitizes edited slide HTML/CSS without duplicating wrapper rules', asy
   assert.equal(boostCount1, 1);
   assert.equal(boostCount2, 1);
   assert.equal(pass2.css, pass1.css);
+});
+
+test('composes safe slide HTML/CSS across all moods and auto-detects image mood', async () => {
+  for (const mood of MOOD_PRESET_LIST) {
+    const out = buildComposedSlide({
+      id: `test-${mood}`,
+      imageUrl: 'https://res.cloudinary.com/demo/image/upload/sample.webp',
+      tag: 'Echo <script>',
+      poemText: 'first line\nsecond <b>line</b>\n\nthird stanza',
+      mood,
+      overlayStrength: 'balanced',
+      verticalAlign: 'bottom',
+      textAlign: 'left',
+      focalPoint: 'center',
+    });
+
+    assert.equal(out.html.includes('<script>'), false);
+    assert.equal(out.html.includes('&lt;script&gt;'), true);
+    assert.equal(out.html.includes('<b>'), false);
+    assert.equal(out.css.includes('--text-boost:'), true);
+
+    const sanitized = await sanitizeEditedSlide(
+      {
+        id: `test-${mood}`,
+        order: 0,
+        imageUrl: 'https://res.cloudinary.com/demo/image/upload/sample.webp',
+        thumbUrl: 'https://res.cloudinary.com/demo/image/upload/sample.webp',
+        ...out,
+      },
+      0,
+    );
+    assert.equal(sanitized.poemText, 'first line\nsecond <b>line</b>\n\nthird stanza');
+  }
+
+  const lightImg = await sharp({
+    create: { width: 80, height: 142, channels: 3, background: { r: 225, g: 235, b: 245 } },
+  }).png().toBuffer();
+  const darkImg = await sharp({
+    create: { width: 80, height: 142, channels: 3, background: { r: 12, g: 14, b: 24 } },
+  }).png().toBuffer();
+  const warmImg = await sharp({
+    create: { width: 80, height: 142, channels: 3, background: { r: 150, g: 95, b: 60 } },
+  }).png().toBuffer();
+
+  assert.equal((await detectMoodFromImageBuffer(lightImg)).suggestedMood, 'light');
+  assert.equal((await detectMoodFromImageBuffer(darkImg)).suggestedMood, 'dark');
+  const warmMood = (await detectMoodFromImageBuffer(warmImg)).suggestedMood;
+  assert.ok(warmMood === 'dusk' || warmMood === 'ember');
 });

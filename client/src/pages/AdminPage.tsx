@@ -24,6 +24,7 @@ import {
   type Slide,
 } from '@shared/types';
 import { adminApi, type AdminCommentItem } from '@/services/adminApi';
+import { AdminComposeTab } from '@/components/admin/AdminComposeTab';
 import { AdminPoemEditModal } from '@/components/admin/AdminPoemEditModal';
 import { AdminPoemsTab } from '@/components/admin/AdminPoemsTab';
 import { AdminShelfTab } from '@/components/admin/AdminShelfTab';
@@ -32,7 +33,7 @@ import { ScaledSlideIframe } from '@/components/poem/ScaledSlideIframe';
 import { VisitorAvatar } from '@/components/social/VisitorAvatar';
 import { CyberHudFrame } from '@/components/ui/CyberFrame';
 
-type AdminTab = 'ingest' | 'poems' | 'comments' | 'shelf';
+type AdminTab = 'compose' | 'ingest' | 'poems' | 'comments' | 'shelf';
 
 const FRAME_VARIANTS: FrameVariant[] = [
   'obsidian-geo',
@@ -62,7 +63,7 @@ export const AdminPage: React.FC = () => {
   const [loginError, setLoginError] = useState<string | null>(null);
 
   // Workspace state
-  const [activeTab, setActiveTab] = useState<AdminTab>('ingest');
+  const [activeTab, setActiveTab] = useState<AdminTab>('compose');
   const [poems, setPoems] = useState<Poem[]>([]);
   const [comments, setComments] = useState<AdminCommentItem[]>([]);
   const [shelfItems, setShelfItems] = useState<ShelfItem[]>([]);
@@ -397,6 +398,7 @@ export const AdminPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
+                { id: 'compose', label: 'Compose' },
                 { id: 'ingest', label: 'Ingest HTML' },
                 { id: 'poems', label: `Poems (${poems.length})` },
                 { id: 'comments', label: `Comments (${comments.length})` },
@@ -461,6 +463,16 @@ export const AdminPage: React.FC = () => {
               </Link>
             )}
           </div>
+        )}
+
+        {/* TAB 0: COMPOSE (IMAGE + TEXT) */}
+        {activeTab === 'compose' && (
+          <AdminComposeTab
+            onCreated={() => {
+              void loadAdminData();
+            }}
+            onNotice={(notice) => setGlobalNotice(notice)}
+          />
         )}
 
         {/* TAB 1: INGEST & PREVIEW */}
