@@ -6,7 +6,7 @@ import { createApp } from './app';
 async function bootstrap() {
   await fs.mkdir(ENV.UPLOADS_DIR, { recursive: true });
 
-  console.log(`Connecting to MongoDB at ${ENV.MONGODB_URI} ...`);
+  console.log('Connecting to MongoDB...');
   await mongoose.connect(ENV.MONGODB_URI);
   console.log('MongoDB connected.');
 

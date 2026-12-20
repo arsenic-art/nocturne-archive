@@ -44,11 +44,13 @@ export const ENV = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   IS_PROD: isProd,
   PORT: Number(process.env.PORT || 5000),
-  MONGODB_URI:
-    process.env.MONGODB_URI?.trim() || 'mongodb://127.0.0.1:27017/nocturne_gallery',
+  MONGODB_URI: getRequiredOrDevDefault(
+    'MONGODB_URI',
+    'mongodb://127.0.0.1:27017/nocturne_gallery',
+  ),
   CLIENT_ORIGINS: (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
     .split(',')
-    .map((s) => s.trim())
+    .map((s) => s.trim().replace(/\/+$/, ''))
     .filter(Boolean),
   ADMIN_SECRET: getRequiredOrDevDefault(
     'ADMIN_SECRET',

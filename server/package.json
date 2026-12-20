@@ -24,7 +24,6 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.9.5",
     "multer": "^2.0.1",
-    "raven-poetry-gallery": "file:..",
     "sharp": "^0.33.5",
     "zod": "^3.24.1"
   },
